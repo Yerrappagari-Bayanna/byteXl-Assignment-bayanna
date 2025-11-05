@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather InfoHub</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(120deg, #2980b9, #6dd5fa);
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+    }
+
+    .box {
+      background: rgba(255, 255, 255, 0.15);
+      padding: 20px;
+      border-radius: 15px;
+      text-align: center;
+      width: 320px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    input {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      width: 70%;
+      text-align: center;
+      outline: none;
+    }
+
+    button {
+      margin-top: 10px;
+      background: #3498db;
+      border: none;
+      color: white;
+      padding: 8px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #217dbb;
+    }
+
+    .info {
+      margin-top: 15px;
+    }
+
+    .error {
+      color: #ffdada;
+      margin-top: 10px;
+    }
+
+    .emoji {
+      font-size: 50px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="box">
+    <h2>🌤 Weather InfoHub</h2>
+    <input id="city" type="text" placeholder="Enter city name" />
+    <button id="search">Check Weather</button>
+
+    <div id="msg" class="error"></div>
+    <div id="result" class="info"></div>
+  </div>
+
+  <script>
+    const cityInput = document.getElementById("city");
+    const searchBtn = document.getElementById("search");
+    const msg = document.getElementById("msg");
+    const result = document.getElementById("result");
+
+    const weatherCodes = {
+      0: "☀️ Clear",
+      1: "🌤 Slightly Cloudy",
+      2: "⛅ Partly Cloudy",
+      3: "☁️ Overcast",
+      61: "🌧 Rain",
+      71: "❄️ Snow",
+      80: "🌦 Showers",
+      95: "⛈ Thunderstorm"
+    };
+
+    searchBtn.addEventListener("click", showWeather);
+
+    async function showWeather() {
+      const city = cityInput.value.trim();
+      msg.textContent = "";
+      result.innerHTML = "";
+
+      if (!city) {
+        msg.textContent = "⚠️ Please enter a city name.";
+        return;
+      }
+
+      msg.textContent = "Getting weather info...";
+
+      try {
+        
+        const geoUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(city)}&limit=1`;
+        const geoRes = await fetch(geoUrl);
+        const geoData = await geoRes.json();
+        if (!geoData.length) throw new Error("City not found.");
+
+        const { lat, lon, display_name } = geoData[0];
+
+    
+        const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`;
+        const weatherRes = await fetch(weatherUrl);
+        const weatherData = await weatherRes.json();
+        const w = weatherData.current_weather;
+
+        const condition = weatherCodes[w.weathercode] || "🌈 Weather Info";
+
+        msg.textContent = "";
+        result.innerHTML = `
+          <h3>${display_name.split(",")[0]}</h3>
+          <div class="emoji">${condition.split(" ")[0]}</div>
+          <p><b>${w.temperature}°C</b></p>
+          <p>${condition.split(" ").slice(1).join(" ")}</p>
+          <p>💨 ${w.windspeed} m/s wind</p>
+        `;
+      } catch (err) {
+        msg.textContent = "❌ " + err.message;
+      }
+    }
+
+    cityInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") showWeather();
+    });
+  </script>
+</body>
+</html>
